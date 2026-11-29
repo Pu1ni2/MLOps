@@ -34,13 +34,18 @@ class PenguinModel:
                 for row in chances]
 
     def warnings(self, penguin):
-        """Plain-language notes: measurements outside the range the model was trained on, and a missing sex."""
+        """
+        Notes about a penguin's inputs: measurements outside the range the model was trained on, and a missing sex.
+        Each is {"field", "kind", "message"}: the response shows the message, the metrics count the field and kind.
+        """
         notes = []
         for column in NUMERIC:
             low, high = self.ranges[column]["min"], self.ranges[column]["max"]
             if not low <= penguin[column] <= high:
-                notes.append(f"{column} {penguin[column]:g} is outside the range the model was trained on "
-                             f"({low:g} to {high:g}), so this prediction is less reliable")
+                notes.append({"field": column, "kind": "out_of_range",
+                              "message": f"{column} {penguin[column]:g} is outside the range the model was trained "
+                                         f"on ({low:g} to {high:g}), so this prediction is less reliable"})
         if penguin.get("sex") is None:
-            notes.append("sex was not given, so the model treated it as unknown")
+            notes.append({"field": "sex", "kind": "missing",
+                          "message": "sex was not given, so the model treated it as unknown"})
         return notes

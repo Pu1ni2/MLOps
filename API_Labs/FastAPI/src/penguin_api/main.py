@@ -8,6 +8,7 @@ The API: FastAPI routes on top of the model. uvicorn runs it (see the Dockerfile
     GET  /v1/model           the model card: version, training ranges, test scores
     GET  /health             liveness: the API process is up and answering
     GET  /ready              readiness: the model is loaded and the batcher is running (503 until then)
+    GET  /metrics            Prometheus metrics
     GET  /docs               interactive documentation, built from schemas.py
 """
 import asyncio
@@ -17,12 +18,13 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Request, Response
-from fastapi.responses import RedirectResponse
+from fastapi.responses import PlainTextResponse, RedirectResponse
+from prometheus_client import CONTENT_TYPE_LATEST
 
 from penguin_api import errors
 from penguin_api.batching import BatcherStopped, MicroBatcher
 from penguin_api.model import PenguinModel
-from penguin_api.observability import RequestIdMiddleware, request_id_of
+from penguin_api.observability import Metrics, ObservabilityMiddleware, configure_logging, request_id_of
 from penguin_api.schemas import (BATCH_EXAMPLES, PREDICT_EXAMPLES, BatchRequest, BatchResponse, Health, Penguin,
                                  PredictResponse, Problem, Ready)
 from penguin_api.settings import Settings
@@ -43,7 +45,7 @@ body mass, island and sex.
 TAGS = [
     {"name": "predictions", "description": "Ask the model about one penguin or many"},
     {"name": "model", "description": "About the model that answers"},
-    {"name": "health", "description": "For load balancers and container platforms"},
+    {"name": "health", "description": "For load balancers, container platforms and monitoring"},
 ]
 
 NOT_READY = {"model": Problem, "description": "The model isn't loaded yet"}
@@ -61,15 +63,26 @@ async def current_model(request: Request):
 Model = Annotated[PenguinModel, Depends(current_model)]
 
 
+def prediction(model, penguin, result, metrics):
+    """The model's result for one penguin plus its warnings, counted in the metrics."""
+    notes = model.warnings(penguin)
+    metrics.predictions.labels(result["species"]).inc()
+    for note in notes:
+        metrics.input_warnings.labels(note["field"], note["kind"]).inc()
+    return {**result, "warnings": [note["message"] for note in notes]}
+
+
 def answer(model, penguin, result, request, response):
-    """The response for one penguin: the model's result plus warnings, the model version and the request ID."""
+    """The response for one penguin: its prediction, the model version and the request ID."""
     response.headers["X-Model-Version"] = model.version
-    return PredictResponse(**result, warnings=model.warnings(penguin), model_version=model.version,
-                           request_id=request_id_of(request))
+    return PredictResponse(**prediction(model, penguin, result, request.app.state.metrics),
+                           model_version=model.version, request_id=request_id_of(request))
 
 
 def create_app(settings=None):
     settings = settings or Settings()
+    configure_logging(settings.log_level)
+    metrics = Metrics()
 
     @asynccontextmanager
     async def lifespan(app):
@@ -81,12 +94,15 @@ def create_app(settings=None):
         # each of its 300 trees (the load study measures it). The event loop never runs the model itself.
         app.state.model_thread = ThreadPoolExecutor(max_workers=1, thread_name_prefix="model")
         app.state.batcher = MicroBatcher(model.predict, app.state.model_thread, settings.max_batch_size,
-                                         settings.max_wait_ms)
+                                         settings.max_wait_ms,
+                                         on_batch=metrics.batch_size.labels("main").observe)
         # The same, but never waiting for more requests: only for the load study's /study/batched-no-wait
-        app.state.study_batcher = MicroBatcher(model.predict, app.state.model_thread, settings.max_batch_size, 0)
+        app.state.study_batcher = MicroBatcher(model.predict, app.state.model_thread, settings.max_batch_size, 0,
+                                               on_batch=metrics.batch_size.labels("no-wait").observe)
         for batcher in (app.state.batcher, app.state.study_batcher):
             await batcher.start()
         app.state.model = model
+        metrics.model_info.labels(model.version).set(1)
         logger.info("Model %s loaded from %s", model.version, settings.model_dir)
         yield
         app.state.model = None
@@ -98,7 +114,8 @@ def create_app(settings=None):
                   lifespan=lifespan)
     app.state.model = None
     app.state.batcher = None
-    app.add_middleware(RequestIdMiddleware)
+    app.state.metrics = metrics
+    app.add_middleware(ObservabilityMiddleware, metrics=metrics)
     errors.install(app)
 
     @app.post("/v1/predict", tags=["predictions"], responses={422: INVALID, 503: NOT_READY})
@@ -118,8 +135,9 @@ def create_app(settings=None):
         """The species of up to 1,000 penguins, answered with one call to the model."""
         rows = [penguin.model_dump(mode="json") for penguin in batch.penguins]
         results = await asyncio.get_running_loop().run_in_executor(request.app.state.model_thread, model.predict, rows)
+        metrics.batch_size.labels("batch-endpoint").observe(len(rows))
         response.headers["X-Model-Version"] = model.version
-        return BatchResponse(predictions=[{**result, "warnings": model.warnings(row)} for result, row in zip(results, rows)],
+        return BatchResponse(predictions=[prediction(model, row, result, metrics) for row, result in zip(rows, results)],
                              model_version=model.version, request_id=request_id_of(request))
 
     @app.get("/v1/model", tags=["model"], responses={503: NOT_READY})
@@ -138,6 +156,11 @@ def create_app(settings=None):
         if not request.app.state.batcher.running:
             raise HTTPException(503, "The batcher isn't running.")
         return Ready(status="ready", model_version=model.version)
+
+    @app.get("/metrics", tags=["health"], response_class=PlainTextResponse)
+    async def prometheus_metrics():
+        """Prometheus metrics: requests, latency, predictions per species, input warnings and batch sizes."""
+        return Response(metrics.render(), media_type=CONTENT_TYPE_LATEST)
 
     @app.get("/", include_in_schema=False)
     async def home():
