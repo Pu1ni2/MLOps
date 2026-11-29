@@ -3,11 +3,15 @@
 #   api  - the API: its packages, its code and the model it serves (what you would deploy).
 #          It is the last stage, so a plain "docker build" makes it.
 FROM python:3.14-slim AS base
-# No .pyc files, logs printed straight away, no pip cache or pip version check
+# No .pyc files, logs printed straight away, no pip cache or pip version check.
+# PYTHON_CONTEXT_AWARE_WARNINGS: scikit-learn resets Python's warning filters around each tree of the forest. By default
+# those filters are shared by all threads, so threads running the model at the same time mix them up and flood the log
+# with warnings. This Python 3.14 option gives each thread its own filters.
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHON_CONTEXT_AWARE_WARNINGS=1 \
     PYTHONPATH=/app/src
 WORKDIR /app
 COPY requirements.txt .

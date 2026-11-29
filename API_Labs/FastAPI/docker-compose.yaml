@@ -19,6 +19,9 @@ services:
     # One CPU, like a small cloud server, so the load study's numbers are stable. Set API_CPUS in .env to change it.
     cpus: ${API_CPUS:-1}
     environment:
+      # Micro-batching: most penguins in one call to the model, and how long a call may wait for more requests
+      MAX_BATCH_SIZE: ${MAX_BATCH_SIZE:-64}
+      MAX_WAIT_MS: ${MAX_WAIT_MS:-5}
       # Math libraries would start a thread per CPU core of the computer, not per CPU the container may use
       OMP_NUM_THREADS: "1"
       OPENBLAS_NUM_THREADS: "1"
