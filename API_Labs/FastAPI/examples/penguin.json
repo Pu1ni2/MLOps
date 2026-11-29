@@ -1,0 +1,8 @@
+{
+  "bill_length_mm": 46.4,
+  "bill_depth_mm": 15.0,
+  "flipper_length_mm": 216,
+  "body_mass_g": 4700,
+  "island": "Biscoe",
+  "sex": "female"
+}
