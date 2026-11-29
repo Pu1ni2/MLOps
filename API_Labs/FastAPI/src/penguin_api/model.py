@@ -25,10 +25,14 @@ class PenguinModel:
     def load(cls, folder):
         return cls(*artifacts.load(folder))
 
+    @staticmethod
+    def table(penguins):
+        """The penguins (dicts with the FEATURES) as the table the model expects, with its training column types."""
+        return pd.DataFrame(penguins, columns=FEATURES).astype(COLUMN_TYPES)
+
     def predict(self, penguins):
         """The most likely species and the chance of each species, for each penguin (dicts with the FEATURES)."""
-        table = pd.DataFrame(penguins, columns=FEATURES).astype(COLUMN_TYPES)
-        chances = self.model.predict_proba(table)
+        chances = self.model.predict_proba(self.table(penguins))
         return [{"species": self.classes[row.argmax()],
                  "probabilities": {name: float(chance) for name, chance in zip(self.classes, row)}}
                 for row in chances]
