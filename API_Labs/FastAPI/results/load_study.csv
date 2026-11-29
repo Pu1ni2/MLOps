@@ -1,0 +1,17 @@
+route,label,about,users,requests_per_s,answered,p50_ms,p95_ms,p99_ms,failures,health_answered,health_p50_ms,health_p95_ms,average_batch
+/v1/predict,"Batched, 5 ms wait","micro-batched, waiting up to 5 ms for more requests (the API's real route)",1,44.3,398.5,19.0,38.5,55.0,0.0,80.0,9.5,32.0,1.0
+/v1/predict,"Batched, 5 ms wait","micro-batched, waiting up to 5 ms for more requests (the API's real route)",4,174.2,1568.0,20.0,38.0,51.5,0.0,82.5,3.5,30.0,4.0
+/v1/predict,"Batched, 5 ms wait","micro-batched, waiting up to 5 ms for more requests (the API's real route)",16,606.2,5456.5,23.0,41.5,64.0,0.0,83.0,4.0,28.5,16.0
+/v1/predict,"Batched, 5 ms wait","micro-batched, waiting up to 5 ms for more requests (the API's real route)",64,901.3,8110.5,66.5,105.0,165.0,0.0,78.5,9.0,51.5,31.9
+/study/batched-no-wait,"Batched, no wait","micro-batched, taking only the requests already queued",1,61.8,556.5,13.5,31.0,53.0,0.0,77.5,14.0,33.5,1.0
+/study/batched-no-wait,"Batched, no wait","micro-batched, taking only the requests already queued",4,63.3,568.5,61.0,99.0,155.0,0.0,78.5,14.0,32.0,1.9
+/study/batched-no-wait,"Batched, no wait","micro-batched, taking only the requests already queued",16,195.8,1761.0,79.5,120.0,180.0,0.0,75.5,17.0,42.0,7.5
+/study/batched-no-wait,"Batched, no wait","micro-batched, taking only the requests already queued",64,594.8,5352.5,97.5,180.0,310.0,0.0,65.5,39.0,66.5,30.0
+/study/threadpool,Threadpool,"a plain def endpoint: one call to the model per request, in FastAPI's worker threads",1,64.8,583.5,13.0,30.0,48.5,0.0,79.0,11.5,31.0,
+/study/threadpool,Threadpool,"a plain def endpoint: one call to the model per request, in FastAPI's worker threads",4,16.1,144.5,240.0,345.0,425.0,0.0,83.5,4.5,28.5,
+/study/threadpool,Threadpool,"a plain def endpoint: one call to the model per request, in FastAPI's worker threads",16,15.1,135.0,1000.0,1300.0,1400.0,0.0,72.0,18.5,64.5,
+/study/threadpool,Threadpool,"a plain def endpoint: one call to the model per request, in FastAPI's worker threads",64,0.3,3.0,,,,0.0,85.5,1.0,38.5,
+/study/original-style,Original style,"an async def endpoint calling the model directly, as the original lab did",1,75.8,682.0,12.0,15.0,27.5,0.0,83.5,8.5,13.0,
+/study/original-style,Original style,"an async def endpoint calling the model directly, as the original lab did",4,80.1,721.0,38.5,82.5,100.0,0.0,58.5,50.0,84.0,
+/study/original-style,Original style,"an async def endpoint calling the model directly, as the original lab did",16,81.8,736.5,180.0,350.0,530.0,0.0,26.0,255.0,315.0,
+/study/original-style,Original style,"an async def endpoint calling the model directly, as the original lab did",64,80.9,728.0,345.0,695.0,5950.0,0.0,16.0,480.0,800.0,

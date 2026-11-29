@@ -1,0 +1,33 @@
+round,route,label,users,requests_per_s,answered,p50_ms,p95_ms,p99_ms,failures,health_answered,health_p50_ms,health_p95_ms,average_batch
+1,/v1/predict,"Batched, 5 ms wait",1,44.8,403,19.0,38.0,44.0,0,81,9.0,31.0,1.0
+1,/study/batched-no-wait,"Batched, no wait",1,63.5,572,13.0,30.0,39.0,0,78,14.0,33.0,1.0
+1,/study/threadpool,Threadpool,1,66.2,596,13.0,29.0,35.0,0,79,12.0,31.0,
+1,/study/original-style,Original style,1,76.4,688,12.0,15.0,21.0,0,84,9.0,12.0,
+1,/v1/predict,"Batched, 5 ms wait",4,174.8,1572,20.0,38.0,41.0,0,82,3.0,31.0,4.0
+1,/study/batched-no-wait,"Batched, no wait",4,63.0,567,61.0,99.0,140.0,0,78,16.0,32.0,1.9
+1,/study/threadpool,Threadpool,4,16.3,147,240.0,360.0,400.0,0,83,4.0,34.0,
+1,/study/original-style,Original style,4,81.4,732,38.0,80.0,100.0,0,60,47.0,68.0,
+1,/v1/predict,"Batched, 5 ms wait",16,608.2,5472,23.0,42.0,65.0,0,83,4.0,29.0,16.0
+1,/study/batched-no-wait,"Batched, no wait",16,195.2,1754,79.0,120.0,200.0,0,76,16.0,39.0,7.5
+1,/study/threadpool,Threadpool,16,14.9,134,1000.0,1400.0,1400.0,0,72,18.0,65.0,
+1,/study/original-style,Original style,16,81.5,734,180.0,350.0,530.0,0,26,250.0,320.0,
+1,/v1/predict,"Batched, 5 ms wait",64,879.0,7902,67.0,110.0,180.0,0,79,7.0,39.0,31.9
+1,/study/batched-no-wait,"Batched, no wait",64,596.3,5369,98.0,170.0,330.0,0,64,39.0,83.0,30.0
+1,/study/threadpool,Threadpool,64,0.3,3,,,,0,85,1.0,43.0,
+1,/study/original-style,Original style,64,81.4,733,340.0,670.0,5900.0,0,16,460.0,800.0,
+2,/v1/predict,"Batched, 5 ms wait",1,43.8,394,19.0,39.0,66.0,0,79,10.0,33.0,1.0
+2,/study/batched-no-wait,"Batched, no wait",1,60.1,541,14.0,32.0,67.0,0,77,14.0,34.0,1.0
+2,/study/threadpool,Threadpool,1,63.4,571,13.0,31.0,62.0,0,79,11.0,31.0,
+2,/study/original-style,Original style,1,75.1,676,12.0,15.0,34.0,0,83,8.0,14.0,
+2,/v1/predict,"Batched, 5 ms wait",4,173.7,1564,20.0,38.0,62.0,0,83,4.0,29.0,4.0
+2,/study/batched-no-wait,"Batched, no wait",4,63.6,570,61.0,99.0,170.0,0,79,12.0,32.0,1.9
+2,/study/threadpool,Threadpool,4,15.8,142,240.0,330.0,450.0,0,84,5.0,23.0,
+2,/study/original-style,Original style,4,78.8,710,39.0,85.0,100.0,0,57,53.0,100.0,
+2,/v1/predict,"Batched, 5 ms wait",16,604.2,5441,23.0,41.0,63.0,0,83,4.0,28.0,16.0
+2,/study/batched-no-wait,"Batched, no wait",16,196.4,1768,80.0,120.0,160.0,0,75,18.0,45.0,7.5
+2,/study/threadpool,Threadpool,16,15.2,136,1000.0,1200.0,1400.0,0,72,19.0,64.0,
+2,/study/original-style,Original style,16,82.1,739,180.0,350.0,530.0,0,26,260.0,310.0,
+2,/v1/predict,"Batched, 5 ms wait",64,923.6,8319,66.0,100.0,150.0,0,78,11.0,64.0,31.8
+2,/study/batched-no-wait,"Batched, no wait",64,593.4,5336,97.0,190.0,290.0,0,67,39.0,50.0,30.0
+2,/study/threadpool,Threadpool,64,0.3,3,,,,0,86,1.0,34.0,
+2,/study/original-style,Original style,64,80.4,723,350.0,720.0,6000.0,0,16,500.0,800.0,
