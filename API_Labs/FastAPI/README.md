@@ -201,13 +201,13 @@ The packages are pinned in [requirements.txt](requirements.txt), [requirements-d
    docker compose logs -f api
    ```
 
-5. **The load study** (about 6 minutes). It writes `results/load_study.csv`, `results/load_study_runs.csv` and the three charts:
+5. **The load study** (about 6 minutes). It writes `results/load_study.csv`, `results/load_study_runs.csv` and the three charts, replacing the ones in the repository with your own numbers:
 
    ```
    docker compose --profile tools run --rm loadtest
    ```
 
-   - For a quick look (about 1 minute): `docker compose --profile tools run --rm loadtest python study.py --rounds 1 --seconds 5`.
+   - For a quick look (about 2 minutes): `docker compose --profile tools run --rm loadtest python study.py --rounds 1 --seconds 5`.
    - To redraw the charts from `results/load_study.csv` without running Locust: `docker compose --profile tools run --rm loadtest python study.py --charts-only`.
 
 6. **Locust's web UI**, to send load by hand and watch it live:
@@ -293,7 +293,7 @@ route                    users    req/s   p50 ms   p95 ms  /health p95  batch
 docker compose --profile tools run --rm tests
 ```
 
-Expected result: `47 passed`, in about 10 seconds. The tests train their own small model in a temporary folder, so they don't depend on the model in the image.
+Expected result: `47 passed`, in under 10 seconds. The tests train their own small model in a temporary folder, so they don't depend on the model in the image.
 
 The tests were also run against five deliberately broken versions of the code, and each one made tests fail:
 - no fixed column types;
