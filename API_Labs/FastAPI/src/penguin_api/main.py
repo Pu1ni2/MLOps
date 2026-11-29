@@ -13,6 +13,7 @@ The API: FastAPI routes on top of the model. uvicorn runs it (see the Dockerfile
 """
 import asyncio
 import logging
+import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from typing import Annotated
@@ -88,7 +89,9 @@ def create_app(settings=None):
     async def lifespan(app):
         # Load the model once, before the first request. If the file doesn't match its card, this raises
         # and the API doesn't start.
+        started = time.perf_counter()
         model = PenguinModel.load(settings.model_dir)
+        metrics.model_load_seconds.set(time.perf_counter() - started)
         # Every call to the model runs in this one thread, one after another. Threads running the model at the same
         # time are slower, not faster: they take turns on Python's GIL, which the forest releases and re-takes for
         # each of its 300 trees (the load study measures it). The event loop never runs the model itself.

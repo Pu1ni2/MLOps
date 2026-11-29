@@ -77,6 +77,9 @@ class Metrics:
                                     buckets=(1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1000), registry=self.registry)
         self.model_info = Gauge("penguin_model_info", "The model being served (1), by version", ["version"],
                                 registry=self.registry)
+        self.model_load_seconds = Gauge("penguin_model_load_seconds",
+                                        "How long loading the model took when the API started",
+                                        registry=self.registry)
 
     def render(self):
         return generate_latest(self.registry)
