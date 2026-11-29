@@ -275,15 +275,15 @@ route                    users    req/s   p50 ms   p95 ms  /health p95  batch
 
 **In /docs** (http://localhost:8000/docs):
 
-- The unusually heavy penguin, answered with a warning:
+- The **unusually heavy penguin** example (6,800 g) is answered with a warning, the model version and the request ID. The last two also come back as headers:
 
   ![A prediction with a warning](screenshots/02_prediction_warning.png)
 
-- An invalid request, rejected with the fields that broke a rule:
+- The **invalid** example (a negative weight and the island "Mars") is rejected with a 422 error that names both fields, sent as `application/problem+json`:
 
   ![A 422 error in problem-details format](screenshots/03_validation_error.png)
 
-**In Locust's web UI** (http://localhost:8089), 64 users on `/v1/predict`:
+**In Locust's web UI** (http://localhost:8089), 64 users on `/v1/predict`: about 880 requests per second with no failures, half the answers within about 70 ms and 95% within about 130 ms:
 
 ![Locust charts](screenshots/04_locust.png)
 
