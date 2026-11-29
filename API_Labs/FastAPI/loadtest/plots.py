@@ -50,23 +50,29 @@ def milliseconds(value, _position=None):
     return f"{value / 1000:g} s" if value >= 1000 else f"{value:g} ms"
 
 
-def end_labels(figure, axes, x, series):
+def end_labels(figure, axes, xs, series):
     """
-    A label beside the last point of each line. Labels that would overlap are moved apart, and a thin leader line
-    links a moved label to its line's end.
+    A label beside the last point of each line (a line with missing points ends earlier). Labels that would
+    overlap are moved apart, and a thin leader line links a moved label to its line's end.
     """
     figure.canvas.draw()
-    ends = [(name, values[-1]) for name, values in series if values[-1] is not None and not math.isnan(values[-1])]
     to_points = 72 / figure.dpi
-    placed = sorted(((axes.transData.transform((x, value))[1] * to_points, name, value) for name, value in ends))
-    spacing, previous = 12, -math.inf
-    for y, name, value in placed:
-        label_y = max(y, previous + spacing)
-        previous = label_y
-        axes.annotate(name, xy=(x, value), xytext=(12, label_y - y), textcoords="offset points", fontsize=9,
-                      color=INK, va="center", annotation_clip=False,
-                      arrowprops=dict(arrowstyle="-", color=AXIS, linewidth=0.8, shrinkA=0, shrinkB=5)
-                      if abs(label_y - y) > 3 else None)
+    ends_by_x = {}
+    for name, values in series:
+        points = [(x, value) for x, value in zip(xs, values) if value is not None and not math.isnan(value)]
+        if points:
+            x, value = points[-1]
+            ends_by_x.setdefault(x, []).append((name, value))
+    for x, ends in ends_by_x.items():
+        placed = sorted((axes.transData.transform((x, value))[1] * to_points, name, value) for name, value in ends)
+        spacing, previous = 12, -math.inf
+        for y, name, value in placed:
+            label_y = max(y, previous + spacing)
+            previous = label_y
+            axes.annotate(name, xy=(x, value), xytext=(12, label_y - y), textcoords="offset points", fontsize=9,
+                          color=INK, va="center", annotation_clip=False,
+                          arrowprops=dict(arrowstyle="-", color=AXIS, linewidth=0.8, shrinkA=0, shrinkB=5)
+                          if abs(label_y - y) > 3 else None)
 
 
 def line_chart(title, subtitle, users, series, y_label, log_y=False):
@@ -99,5 +105,5 @@ def line_chart(title, subtitle, users, series, y_label, log_y=False):
     axes.grid(True, axis="y")
     keys = [Line2D([], [], color=color, linewidth=2, solid_capstyle="round") for color in SERIES[:len(series)]]
     axes.legend(keys, [name for name, _ in series], loc="upper left", frameon=False, handlelength=1.6)
-    end_labels(figure, axes, users[-1], series)
+    end_labels(figure, axes, users, series)
     return figure

@@ -2,8 +2,9 @@
 The load study: how many requests one API container (1 CPU) answers, and how fast, when the same model is served
 four ways. Run it with the API up:
 
-    docker compose --profile tools run --rm loadtest                                           (about 8 minutes)
+    docker compose --profile tools run --rm loadtest                                           (about 7 minutes)
     docker compose --profile tools run --rm loadtest python study.py --rounds 1 --seconds 5    (a quick look)
+    docker compose --profile tools run --rm loadtest python study.py --charts-only             (redraw the charts)
 
 For each number of users (1, 4, 16, 64) it runs Locust against each route in turn for --seconds, and repeats it all
 --rounds times. The tables and charts use the median of the rounds: running the routes in turn, round after round,
@@ -142,6 +143,17 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
+def read_summary(path):
+    """load_study.csv as written by main(): numbers back to numbers, empty cells back to None."""
+    with open(path, newline="") as file:
+        rows = list(csv.DictReader(file))
+    for row in rows:
+        row["users"] = int(row["users"])
+        for field in NUMBERS:
+            row[field] = float(row[field]) if row[field] else None
+    return rows
+
+
 def charts(summary, levels, seconds):
     def series(field):
         return [(style["label"], [next(row[field] for row in summary if row["route"] == style["route"]
@@ -177,8 +189,16 @@ def main():
     parser.add_argument("--rounds", type=int, default=2)
     parser.add_argument("--seconds", type=int, default=10)
     parser.add_argument("--users", default="1,4,16,64", help="comma-separated numbers of users")
+    parser.add_argument("--charts-only", action="store_true",
+                        help="redraw the charts from results/load_study.csv, without running Locust")
     options = parser.parse_args()
     levels = [int(number) for number in options.users.split(",")]
+
+    if options.charts_only:
+        summary = read_summary(RESULTS_DIR / "load_study.csv")
+        charts(summary, sorted({row["users"] for row in summary}), options.seconds)
+        print(f"Charts redrawn in {RESULTS_DIR}: throughput.png, latency.png, health.png")
+        return
 
     wait_until_ready()
     if not Path("/data/penguins.csv").exists():
