@@ -1,0 +1,6 @@
+# Created when the lab runs
+models/
+__pycache__/
+
+# Local settings
+.env

@@ -1,0 +1,14 @@
+# The API and the model training (Python 3.14)
+fastapi==0.165.0
+starlette==1.10.0
+uvicorn==0.54.0
+# uvicorn uses these two automatically when they are installed: a faster event loop and HTTP parser
+uvloop==0.23.0
+httptools==0.9.0
+pydantic==2.14.4
+pydantic-settings==2.16.3
+scikit-learn==1.9.1
+numpy==2.5.5
+pandas==3.1.1
+skops==0.16.0
+prometheus-client==0.26.0

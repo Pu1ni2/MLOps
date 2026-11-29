@@ -1,0 +1,73 @@
+# FastAPI lab: a prediction API for penguin species, plus containers for the tests and the load study.
+#   docker compose up -d --build                      -> builds the API image and serves the API at http://localhost:8000
+#   docker compose --profile tools run --rm tests     -> runs the tests
+#   docker compose --profile tools run --rm loadtest  -> runs the load study and writes its results to results/
+#   docker compose --profile tools up -d locust       -> Locust's web UI at http://localhost:8089, to send load by hand
+name: fastapi-lab
+
+services:
+  api:
+    # The API (the Dockerfile's "api" stage)
+    build:
+      context: .
+      target: api
+    image: fastapi-lab-api
+    ports:
+      # Only on this computer (127.0.0.1): the API has no login, so it shouldn't be reachable from the network.
+      # Set API_PORT in .env if port 8000 is already in use.
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    # One CPU, like a small cloud server, so the load study's numbers are stable. Set API_CPUS in .env to change it.
+    cpus: ${API_CPUS:-1}
+    environment:
+      # Math libraries would start a thread per CPU core of the computer, not per CPU the container may use
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    healthcheck:
+      # Healthy once the model is loaded and the API answers (its /ready endpoint)
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=2)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+  tests:
+    # The test stage, with the lab folder mounted, so code changes need no rebuild
+    build:
+      context: .
+      target: test
+    image: fastapi-lab-tests
+    volumes:
+      - ./:/app
+    # Only runs when called with "docker compose --profile tools ...", not with a plain "docker compose up"
+    profiles: ["tools"]
+
+  loadtest:
+    # The load study: sends requests to the API and writes tables and charts to results/
+    build: loadtest
+    image: fastapi-lab-loadtest
+    command: ["python", "study.py"]
+    volumes:
+      - ./loadtest:/loadtest
+      - ./results:/results
+    environment:
+      # The API's address inside Docker
+      API_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    profiles: ["tools"]
+
+  locust:
+    # Locust's web UI, to send load to the API by hand and watch the charts
+    build: loadtest
+    image: fastapi-lab-loadtest
+    command: ["locust", "-f", "locustfile.py", "--host", "http://api:8000"]
+    volumes:
+      - ./loadtest:/loadtest
+    ports:
+      # Only on this computer; set LOCUST_PORT in .env if port 8089 is already in use
+      - "127.0.0.1:${LOCUST_PORT:-8089}:8089"
+    depends_on:
+      api:
+        condition: service_healthy
+    profiles: ["tools"]

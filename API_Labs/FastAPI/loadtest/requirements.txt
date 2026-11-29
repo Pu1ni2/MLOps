@@ -1,0 +1,4 @@
+# The load study: Locust sends the requests; pandas and matplotlib make the tables and charts
+locust==2.47.0
+pandas==3.1.1
+matplotlib==3.11.2

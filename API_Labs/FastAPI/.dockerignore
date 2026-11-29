@@ -1,0 +1,9 @@
+# Not needed inside the images
+README.md
+.env
+models/
+results/
+screenshots/
+loadtest/
+tests/
+**/__pycache__/

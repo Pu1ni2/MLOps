@@ -1,0 +1,4 @@
+# The tests: everything in requirements.txt, plus pytest and httpx2 (FastAPI's test client sends its requests with it)
+-r requirements.txt
+pytest==9.2.0
+httpx2==2.16.2

@@ -1,0 +1,27 @@
+# The lab's image, in two stages:
+#   test - the packages plus pytest; docker-compose mounts the lab folder into it to run the tests
+#   api  - the API: its packages and code (what you would deploy). It is the last stage, so a plain "docker build" makes it.
+FROM python:3.14-slim AS base
+# No .pyc files, logs printed straight away, no pip cache or pip version check
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONPATH=/app/src
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+
+FROM base AS test
+COPY requirements-dev.txt .
+RUN pip install -r requirements-dev.txt
+CMD ["pytest"]
+
+FROM base AS api
+COPY src/ src/
+# Run as a normal user, not root
+RUN useradd --create-home --uid 10001 api
+USER api
+EXPOSE 8000
+# --no-access-log: the API writes its own log line for each request
+CMD ["uvicorn", "penguin_api.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
