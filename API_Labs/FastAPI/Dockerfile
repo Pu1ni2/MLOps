@@ -1,6 +1,7 @@
 # The lab's image, in two stages:
 #   test - the packages plus pytest; docker-compose mounts the lab folder into it to run the tests
-#   api  - the API: its packages and code (what you would deploy). It is the last stage, so a plain "docker build" makes it.
+#   api  - the API: its packages, its code and the model it serves (what you would deploy).
+#          It is the last stage, so a plain "docker build" makes it.
 FROM python:3.14-slim AS base
 # No .pyc files, logs printed straight away, no pip cache or pip version check
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -18,7 +19,10 @@ RUN pip install -r requirements-dev.txt
 CMD ["pytest"]
 
 FROM base AS api
+COPY data/ data/
 COPY src/ src/
+# Train the model during the build (a few seconds): models/model.skops and models/model_card.json
+RUN python -m penguin_api.train --out models
 # Run as a normal user, not root
 RUN useradd --create-home --uid 10001 api
 USER api
