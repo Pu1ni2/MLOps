@@ -1,0 +1,14 @@
+# Terraform's working files. The state can hold secrets, so it lives only in its Cloud Storage bucket.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+
+# Your real settings, with your project IDs and billing account (the .example files are committed)
+*.tfvars
+!*.tfvars.example
+
+# Model files copied in for upload, and local settings
+models/
+.env
