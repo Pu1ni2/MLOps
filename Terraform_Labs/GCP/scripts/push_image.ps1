@@ -66,7 +66,9 @@ try {
     Write-Done "$Registry/$ServingProject/penguin"
 
     Write-Step "[2/5] Building the API image from $ApiLab (it trains the model; a few minutes the first time)"
-    Invoke-Tool docker @('build', '--target', 'api', '--tag', $Image, $ApiLab)
+    # --provenance=false: one image manifest, without an untagged attestation beside it that the registry's
+    # cleanup policy would later delete
+    Invoke-Tool docker @('build', '--target', 'api', '--provenance=false', '--tag', $Image, $ApiLab)
 
     Write-Step '[3/5] Copying the trained model out of the image into models/'
     if (Test-Path $ModelsDir) { Remove-Item -Recurse -Force $ModelsDir }

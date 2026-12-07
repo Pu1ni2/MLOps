@@ -6,19 +6,14 @@ resource "google_artifact_registry_repository" "images" {
   format        = "DOCKER"
   description   = "Images of the penguin API (the FastAPI lab)"
 
-  # Storage costs: keep the 3 newest images, delete older ones
+  # Storage costs: an image that lost its tag (an older push of the same tag) is deleted after 30 days.
+  # Tagged images, including the one Cloud Run runs, are never deleted.
   cleanup_policies {
-    id     = "keep-newest-3"
-    action = "KEEP"
-    most_recent_versions {
-      keep_count = 3
-    }
-  }
-  cleanup_policies {
-    id     = "delete-the-rest"
+    id     = "delete-untagged-after-30-days"
     action = "DELETE"
     condition {
-      tag_state = "ANY"
+      tag_state  = "UNTAGGED"
+      older_than = "2592000s"
     }
   }
 
