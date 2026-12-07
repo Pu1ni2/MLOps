@@ -1,0 +1,2 @@
+# The VM runs vm/startup.sh with bash, which fails on Windows line endings (CRLF), so keep it LF everywhere
+*.sh text eol=lf
