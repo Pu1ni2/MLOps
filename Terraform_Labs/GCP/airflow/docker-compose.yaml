@@ -1,0 +1,72 @@
+# The Airflow stack that runs on the VM: PostgreSQL keeps Airflow's records, and one Airflow container
+# runs all of Airflow with "airflow standalone" (scheduler, DAG processor, triggerer, and the API server
+# with the UI), using the LocalExecutor.
+#
+# Terraform uploads this folder to the data bucket. vm/startup.sh copies it to /opt/penguin/airflow and
+# starts it with "docker compose --env-file /opt/penguin/run/.env up -d". That .env file is written on
+# the VM and holds:
+#   DATA_BUCKET, PENGUIN_API_URL, PENGUIN_CRON   from the VM's metadata, which Terraform sets
+#   AIRFLOW_JWT_SECRET, AIRFLOW_FERNET_KEY       made once on the VM and kept on its disk
+#   AIRFLOW_SECRETS_DIR                          the folder holding passwords.json, with the admin
+#                                                password read from Secret Manager
+name: penguin-airflow
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: airflow
+      # Only reachable inside this compose network: no port is published
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - postgres-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 10s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  airflow:
+    image: apache/airflow:3.3.2-python3.12
+    command: standalone
+    environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      # One user, admin. Its password is in passwords.json, which vm/startup.sh writes from Secret Manager.
+      AIRFLOW__CORE__AUTH_MANAGER: airflow.api_fastapi.auth.managers.simple.simple_auth_manager.SimpleAuthManager
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/secrets/passwords.json
+      # The same keys for every Airflow process. Left empty, each process makes its own, and the API server
+      # then refuses the tokens the scheduler hands to tasks.
+      AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:?made by vm/startup.sh}
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?made by vm/startup.sh}
+      # One API server worker is enough for one user and leaves memory for the tasks (e2-medium: 4 GB)
+      AIRFLOW__API__WORKERS: "1"
+      # What the DAG needs (see dags/penguin_daily.py)
+      DATA_BUCKET: ${DATA_BUCKET:-}
+      PENGUIN_API_URL: ${PENGUIN_API_URL:-}
+      PENGUIN_CRON: "${PENGUIN_CRON:-0 18 * * *}"
+    ports:
+      # The UI. The VM's firewall lets only Google's IAP range reach it: open it through an IAP tunnel.
+      - "8080:8080"
+    volumes:
+      - ./dags:/opt/airflow/dags:ro
+      - ${AIRFLOW_SECRETS_DIR:?made by vm/startup.sh}:/opt/airflow/secrets
+      - airflow-logs:/opt/airflow/logs
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+    restart: unless-stopped
+
+volumes:
+  postgres-db:
+  airflow-logs:

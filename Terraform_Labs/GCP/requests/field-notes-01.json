@@ -1,0 +1,8 @@
+{
+  "penguins": [
+    {"bill_length_mm": 39.2, "bill_depth_mm": 19.6, "flipper_length_mm": 195, "body_mass_g": 4675, "island": "Torgersen", "sex": "male"},
+    {"bill_length_mm": 36.5, "bill_depth_mm": 18.0, "flipper_length_mm": 182, "body_mass_g": 3150, "island": "Dream", "sex": "female"},
+    {"bill_length_mm": 46.1, "bill_depth_mm": 18.2, "flipper_length_mm": 178, "body_mass_g": 3250, "island": "Dream", "sex": "female"},
+    {"bill_length_mm": 34.1, "bill_depth_mm": 18.1, "flipper_length_mm": 193, "body_mass_g": 3475, "island": "Torgersen"}
+  ]
+}
