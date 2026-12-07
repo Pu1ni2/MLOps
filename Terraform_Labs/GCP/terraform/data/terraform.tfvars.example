@@ -1,0 +1,12 @@
+# Copy this file to terraform.tfvars (git ignores it) and put in your own values.
+project_id         = "lab6-123456"           # the data project
+serving_project_id = "lab6-serving-123456"   # the serving project
+billing_account    = "XXXXXX-XXXXXX-XXXXXX"  # gcloud billing accounts list
+
+# Optional: the defaults are in variables.tf
+# region        = "us-east1"
+# zone          = "us-east1-b"
+# vm_start_cron = "30 17 * * *"
+# vm_stop_cron  = "0 19 * * *"
+# dag_cron      = "0 18 * * *"
+# budget_usd    = 10
