@@ -1,0 +1,8 @@
+# Copy this file to terraform.tfvars (git ignores it) and put in your own values.
+project_id      = "lab6-serving-123456" # the serving project
+data_project_id = "lab6-123456"         # the data project
+
+# Optional: the defaults are in variables.tf
+# region        = "us-east1"
+# image_tag     = "v1"
+# max_instances = 2
