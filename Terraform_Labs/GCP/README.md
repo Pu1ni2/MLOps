@@ -6,6 +6,8 @@ Terraform builds a small machine-learning system that runs itself, spread over t
 - the API and the model it reads;
 - every permission, the admin password and the budget.
 
+![The whole lab: Terraform builds a data project, where a private VM runs Airflow, and a serving project, where Cloud Run serves the model](diagrams/01_architecture.png)
+
 **Nothing is open to the internet.**
 - The VM has no public IP address. SSH and the Airflow UI go through Google's Identity-Aware Proxy, which checks your Google login first.
 - The API is private: a call without an ID token from an allowed identity gets `403 Forbidden`.
@@ -54,6 +56,8 @@ Terraform builds a small machine-learning system that runs itself, spread over t
 
 **Every evening, step by step:**
 
+![One evening: the schedule starts the VM at 17:30, the DAG runs at 18:00, the schedule stops the VM at 19:00](diagrams/03_daily_timeline.png)
+
 | Time (New York) | What happens |
 |-----------------|--------------|
 | 17:30 | The instance schedule starts the VM. Its startup script ([vm/startup.sh](vm/startup.sh)) copies the Airflow files from the bucket, writes the admin password from Secret Manager to a file, and starts Airflow with Docker Compose |
@@ -70,6 +74,13 @@ A systemd timer also runs the startup script every 15 minutes. A new DAG in the 
 | `penguin-api-sa` (Cloud Run) | read the data bucket | write anything |
 | You (project owner) | everything, including SSH and the UI through IAP, and calling the API with your ID token | |
 | Anyone else on the internet | nothing | reach the VM (no public IP); call the API (`403`) |
+
+**How traffic gets in and out.**
+- In: only through IAP, which checks your Google login, and only on ports 22 and 8080.
+- Out: through Cloud NAT, which never accepts a connection from outside.
+- Google's APIs are reached over Google's own network (Private Google Access).
+
+![Traffic in goes through IAP and the firewall; traffic out goes through Cloud NAT, and to Google APIs through Private Google Access](diagrams/02_network.png)
 
 **Two Terraform configurations, one per project, each with its own state** (in [terraform/](terraform)):
 - `terraform/data` builds the network, VM, bucket, secret, schedule and budget.
@@ -623,6 +634,10 @@ Terraform_Labs/GCP/
 ├── requests/               # sample penguins, uploaded to gs://<data bucket>/requests/
 │   ├── field-notes-01.json
 │   └── field-notes-02.json
+├── diagrams/               # the pictures in this README
+│   ├── 01_architecture.png
+│   ├── 02_network.png
+│   └── 03_daily_timeline.png
 └── tests/
     └── test_penguin_daily.py
 ```
