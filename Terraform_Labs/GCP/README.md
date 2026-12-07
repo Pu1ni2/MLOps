@@ -92,7 +92,7 @@ They read each other's outputs from their state files:
 
 ## Results
 
-Everything below ran on 6 December 2026. The outputs are in [What a successful run looks like](#what-a-successful-run-looks-like).
+Everything below ran on 6 December 2026. The outputs are in [What a successful run looks like](#what-a-successful-run-looks-like), and screenshots are at its end.
 
 **The daily job works end to end.** The DAG read 7 penguins from 2 request files and called the private API, which answered with the model in the bucket (version `79f508fc618a`). The DAG saved the answers. All 7 species match the dataset's true labels:
 
@@ -522,6 +522,28 @@ Plan: 0 to add, 1 to change, 0 to destroy.
 
 `terraform apply` reverted it (`Apply complete! Resources: 0 added, 1 changed, 0 destroyed.`). The next plan, in both projects, said `No changes. Your infrastructure matches the configuration.` The open rule did no harm here, because the VM has no public address, but the plan catches it just the same.
 
+**In the browser.** These screenshots come from a rebuild later the same evening. After the teardown, the lab was built again with the five steps in [Run the lab](#run-the-lab), from 21:43 to 21:50 New York time. Step 5 also set the DAG to 22:10 (`-var "dag_cron=10 22 * * *"`), so that a scheduled run could be shown. Then the lab was torn down again.
+
+- **Airflow** (http://localhost:8080 through the IAP tunnel, user `admin`). The schedule says 22:10, and the grid on the left holds the evening's two runs: the 18:00 run, whose tasks were skipped (pink), and the 22:10 run, which succeeded (green). Neither failed:
+
+  ![The DAG's overview: schedule 10 22 * * *, the 18:00 run skipped and the 22:10 run a success](screenshots/01_airflow_runs.png)
+
+- The 22:10 run, started by the scheduler (Run Type: Scheduled). Its three tasks succeeded in 28 seconds, and it saved the same 7 predictions with model `79f508fc618a`:
+
+  ![The 22:10 run's graph: all three tasks succeeded](screenshots/02_airflow_graph.png)
+
+- The 18:00 run. Airflow ran it once when it first started, at 21:50, without catching up earlier days. Its tasks were skipped, not failed, because the API's URL hadn't reached the VM yet:
+
+  ![The 18:00 run: all three tasks skipped](screenshots/03_airflow_graph_skipped.png)
+
+- **The API** at its Cloud Run URL, with no token. Google refuses the request before it reaches the API:
+
+  ![403 Forbidden from Cloud Run](screenshots/04_api_forbidden.png)
+
+- With an ID token in each request, the API's `/docs` page opens. **Try it out** on `/v1/predict/batch` sends the example, 3 penguins, and gets a prediction for each. The `x-model-version` header names the model, read from the bucket:
+
+  ![A batch prediction in the API's docs: code 200, Adelie, Chinstrap and Gentoo](screenshots/05_api_prediction.png)
+
 ## Tests
 
 **Terraform:** formatting and validation, for both projects:
@@ -638,6 +660,12 @@ Terraform_Labs/GCP/
 │   ├── 01_architecture.png
 │   ├── 02_network.png
 │   └── 03_daily_timeline.png
+├── screenshots/            # Airflow and the API, taken on a rebuild of the lab
+│   ├── 01_airflow_runs.png
+│   ├── 02_airflow_graph.png
+│   ├── 03_airflow_graph_skipped.png
+│   ├── 04_api_forbidden.png
+│   └── 05_api_prediction.png
 └── tests/
     └── test_penguin_daily.py
 ```
